@@ -789,6 +789,7 @@
               <div class="card-head">
                 <h3>2. Buku Besar (Mutasi Tahun Terpilih)</h3>
                 <select id="lat-bb-akun" class="no-print" style="width:auto;" onchange="renderLatBukuBesar()">
+                  <option value="ALL">Semua Akun (1101 / 1102 / 1103)</option>
                   <option value="1101">1101 - Kas Tunai</option>
                   <option value="1102">1102 - Bank 1</option>
                   <option value="1103">1103 - Bank 2</option>
@@ -797,8 +798,18 @@
               <div class="bb-meta" id="lat-bb-meta">Saldo Akhir: Rp 0</div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Tanggal</th><th>Ref</th><th>Keterangan</th><th class="num">Debit</th><th class="num">Kredit</th><th class="num">Saldo</th></tr></thead>
-                  <tbody id="lat-tbl-bb"><tr><td colspan="6">Belum ada data.</td></tr></tbody>
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Akun</th>
+                      <th>Ref</th>
+                      <th>Keterangan</th>
+                      <th class="num">Debit</th>
+                      <th class="num">Kredit</th>
+                      <th class="num">Saldo</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lat-tbl-bb"><tr><td colspan="7">Belum ada data.</td></tr></tbody>
                 </table>
               </div>
             </div>
@@ -1613,12 +1624,34 @@
 
     function renderLatBukuBesar() {
       if (!LAT_CACHE || !LAT_CACHE.bukuBesar) return;
-      const kode = s('lat-bb-akun') || '1101';
+      const kode = s('lat-bb-akun') || 'ALL';
+      const labelAkun = { '1101': '1101 - Kas Tunai', '1102': '1102 - Bank 1', '1103': '1103 - Bank 2' };
+      const tbody = document.getElementById('lat-tbl-bb');
+
+      if (kode === 'ALL') {
+        let rows = [];
+        let totalSaldo = 0;
+
+        ['1101', '1102', '1103'].forEach(k => {
+          const data = LAT_CACHE.bukuBesar[k] || { rows: [], saldoAkhir: 0 };
+          totalSaldo += Number(data.saldoAkhir || 0);
+          (data.rows || []).forEach(r => rows.push({ ...r, akun: labelAkun[k] || k }));
+        });
+
+        rows.sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')));
+
+        document.getElementById('lat-bb-meta').textContent = `Semua Akun (1101 / 1102 / 1103) • Total Saldo Akhir: ${fmtRp(totalSaldo)}`;
+        tbody.innerHTML = rows.length
+          ? rows.map(r => `<tr><td>${r.tanggal}</td><td>${r.akun}</td><td>${r.ref}</td><td>${r.keterangan}</td><td class="num">${fmtRp(r.debit)}</td><td class="num">${fmtRp(r.kredit)}</td><td class="num">${fmtRp(r.saldo)}</td></tr>`).join('')
+          : '<tr><td colspan="7">Belum ada mutasi pada tahun terpilih.</td></tr>';
+        return;
+      }
+
       const data = LAT_CACHE.bukuBesar[kode] || { rows: [], saldoAkhir: 0 };
       document.getElementById('lat-bb-meta').textContent = `Akun ${kode} • Saldo Akhir Tahun: ${fmtRp(data.saldoAkhir)}`;
-      document.getElementById('lat-tbl-bb').innerHTML = (data.rows || []).length
-        ? data.rows.map(r => `<tr><td>${r.tanggal}</td><td>${r.ref}</td><td>${r.keterangan}</td><td class="num">${fmtRp(r.debit)}</td><td class="num">${fmtRp(r.kredit)}</td><td class="num">${fmtRp(r.saldo)}</td></tr>`).join('')
-        : '<tr><td colspan="6">Belum ada mutasi pada akun ini untuk tahun terpilih.</td></tr>';
+      tbody.innerHTML = (data.rows || []).length
+        ? data.rows.map(r => `<tr><td>${r.tanggal}</td><td>${labelAkun[kode] || kode}</td><td>${r.ref}</td><td>${r.keterangan}</td><td class="num">${fmtRp(r.debit)}</td><td class="num">${fmtRp(r.kredit)}</td><td class="num">${fmtRp(r.saldo)}</td></tr>`).join('')
+        : '<tr><td colspan="7">Belum ada mutasi pada akun ini untuk tahun terpilih.</td></tr>';
     }
 
     function exportLaporanAkhirTahunCSV() {
