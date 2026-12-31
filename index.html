@@ -203,7 +203,7 @@
       body:not(.print-slip) .card,
       body:not(.print-slip) .buku-print-sheet,
       body:not(.print-slip) .neraca-print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
-      body:not(.print-slip) section.tab-panel:not(#tab-bukuanggota):not(#tab-neraca) { display: none !important; }
+      body:not(.print-slip) section.tab-panel:not(#tab-bukuanggota):not(#tab-neraca):not(#tab-laporantahun) { display: none !important; }
       body.print-slip header,
       body.print-slip .sidebar,
       body.print-slip .side-backdrop,
@@ -311,6 +311,7 @@
             <button type="button" id="nav-shu" class="side-sub-btn" data-tab="shu" onclick="switchTab('shu', this)">Pembagian SHU</button>
             <button type="button" id="nav-neraca" class="side-sub-btn" data-tab="neraca" onclick="switchTab('neraca', this)">Neraca</button>
             <button type="button" id="nav-jurnal" class="side-sub-btn" data-tab="jurnal" onclick="switchTab('jurnal', this)">Jurnal Umum</button>
+            <button type="button" id="nav-laporan-tahun" class="side-sub-btn" data-tab="laporantahun" onclick="switchTab('laporantahun', this)">Laporan Akhir Tahun</button>
           </div>
         </div>
 
@@ -736,6 +737,93 @@
             </div>
           </section>
 
+          <section id="tab-laporantahun" class="tab-panel">
+            <div class="card no-print">
+              <div class="card-head">
+                <h3>Laporan Akhir Tahun (Rekap Tahunan)</h3>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <input id="lat-tahun" type="number" min="2020" max="2099" value="2026" style="width:100px;" onchange="loadLaporanAkhirTahun()" />
+                  <button class="btn-sm" type="button" onclick="loadLaporanAkhirTahun()">Muat Laporan</button>
+                  <button class="secondary btn-sm" type="button" onclick="window.print()">Print A4</button>
+                  <button class="secondary btn-sm" type="button" onclick="exportLaporanAkhirTahunCSV()">Export CSV</button>
+                  <button class="secondary btn-sm" type="button" onclick="jalankanBackupSekarang()">Backup Sheet Sekarang</button>
+                </div>
+              </div>
+              <div id="msg-lat" class="msg"></div>
+            </div>
+
+            <div class="card neraca-print-sheet">
+              <div class="nrc-kop-box">
+                <div class="nrc-kop-title" id="lat-kop">Koperasi Simpan Pinjam</div>
+                <div class="nrc-kop-sub">LAPORAN AKHIR TAHUN</div>
+                <div class="nrc-kop-per" id="lat-periode">1 Januari 2026 - 31 Desember 2026</div>
+              </div>
+
+              <div class="grid-kpi" style="margin-top:12px;">
+                <div class="card" style="margin:0;"><div class="kpi-label">Total Pendapatan</div><div id="lat-pendapatan" class="kpi-val">Rp 0</div></div>
+                <div class="card" style="margin:0;"><div class="kpi-label">Total Pengeluaran</div><div id="lat-beban" class="kpi-val">Rp 0</div></div>
+                <div class="card" style="margin:0;"><div class="kpi-label">SHU Bersih Tahun Ini</div><div id="lat-shu" class="kpi-val">Rp 0</div></div>
+                <div class="card" style="margin:0;"><div class="kpi-label">Jumlah Transaksi</div><div id="lat-jml-trx" class="kpi-val">0</div><div id="lat-trx-detail" class="kpi-sub">-</div></div>
+              </div>
+            </div>
+
+            <div class="card neraca-print-sheet">
+              <h3>1. Ringkasan Neraca</h3>
+              <div class="nrc-dual-grid">
+                <div class="nrc-col-left">
+                  <table class="nrc-tbl">
+                    <thead><tr><th>ASET</th><th class="nrc-num" id="lat-nrc-aset-awal">Awal</th><th class="nrc-num" id="lat-nrc-aset-akhir">Akhir</th></tr></thead>
+                    <tbody id="lat-tbl-aset"></tbody>
+                  </table>
+                </div>
+                <div>
+                  <table class="nrc-tbl">
+                    <thead><tr><th>KEWAJIBAN &amp; EKUITAS</th><th class="nrc-num" id="lat-nrc-kew-awal">Awal</th><th class="nrc-num" id="lat-nrc-kew-akhir">Akhir</th></tr></thead>
+                    <tbody id="lat-tbl-kew"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="card neraca-print-sheet">
+              <div class="card-head">
+                <h3>2. Buku Besar (Mutasi Tahun Terpilih)</h3>
+                <select id="lat-bb-akun" class="no-print" style="width:auto;" onchange="renderLatBukuBesar()">
+                  <option value="1101">1101 - Kas Tunai</option>
+                  <option value="1102">1102 - Bank 1</option>
+                  <option value="1103">1103 - Bank 2</option>
+                </select>
+              </div>
+              <div class="bb-meta" id="lat-bb-meta">Saldo Akhir: Rp 0</div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Tanggal</th><th>Ref</th><th>Keterangan</th><th class="num">Debit</th><th class="num">Kredit</th><th class="num">Saldo</th></tr></thead>
+                  <tbody id="lat-tbl-bb"><tr><td colspan="6">Belum ada data.</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card neraca-print-sheet">
+              <h3>3. Alokasi SHU (Sesuai SHU_Config)</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Komponen</th><th class="num">Persentase</th><th>Status</th><th class="num">Nominal</th></tr></thead>
+                  <tbody id="lat-tbl-shu-alokasi"><tr><td colspan="4">Belum ada data konfigurasi SHU.</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card neraca-print-sheet">
+              <h3>4. Rekap Pembagian SHU Anggota</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>No</th><th>ID Anggota</th><th>Nama Anggota</th><th class="num">Total Simp.</th><th class="num">Total Ang.</th><th class="num">Jasa Modal</th><th class="num">Jasa Pinjaman</th><th class="num">Total SHU</th><th class="num">Sisa SHU</th></tr></thead>
+                  <tbody id="lat-tbl-shu-anggota"><tr><td colspan="9">Belum ada data Pembagian_SHU untuk tahun ini.</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
           <section id="tab-users" class="tab-panel">
             <div class="card" id="card-user-form">
               <h3 id="user-form-title">Tambah Akun Staf (Ketua &amp; Administrator)</h3>
@@ -829,34 +917,23 @@
 
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script>
-    // === GANTI URL INI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA ===
-    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxCE4_vbIkUy6ebM03XVQRSBGQp5h0jHCTbOT0TqY_Vf-nlvHgm_GV4Cr8IQ3zVDT3C/exec';
+    const GAS_API_URL = 'AKfycbxCE4_vbIkUy6ebM03XVQRSBGQp5h0jHCTbOT0TqY_Vf-nlvHgm_GV4Cr8IQ3zVDT3C/exec';
 
     async function apiCall(action, payload = {}) {
       try {
         const res = await fetch(GAS_API_URL, {
           method: 'POST',
-          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action, ...payload })
         });
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        const rawText = await res.text();
-
-        if (res.redirected && res.url.includes('accounts.google.com')) {
-          return { ok: false, message: 'AUTH_REDIRECT: Web App Apps Script masih meminta login Google. Set akses ke Anyone.' };
-        }
-        if (!contentType.includes('application/json') && /^\s*</.test(rawText)) {
-          return { ok: false, message: 'HTML_RESPONSE: API mengembalikan HTML login/consent, bukan JSON.' };
-        }
-        return JSON.parse(rawText);
+        return await res.json();
       } catch (err) {
-        return { ok: false, message: 'Gagal terhubung ke API: ' + err.message };
+        return { ok: false, message: 'Gagal terhubung ke server: ' + err.message };
       }
     }
 
     let SESSION = null, CACHE = null, ANGGOTA_LIST = [], EDIT_ANGGOTA_ID = null;
-    let USERS_DATA = [], EDIT_USER_ID = null;
+    let USERS_DATA = [], EDIT_USER_ID = null, LAT_CACHE = null;
     const s = id => document.getElementById(id).value;
     const fmtRp = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
     const fmtNum = n => (Number(n) || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -929,6 +1006,7 @@
       document.getElementById('nav-shu').style.display = isExec ? '' : 'none';
       document.getElementById('nav-neraca').style.display = canViewNeraca ? '' : 'none';
       document.getElementById('nav-jurnal').style.display = isExec ? '' : 'none';
+      document.getElementById('nav-laporan-tahun').style.display = canViewNeraca ? '' : 'none';
       document.getElementById('grp-laporan').style.display = (isExec || canViewNeraca) ? '' : 'none';
       document.getElementById('card-shu').style.display = isExec ? '' : 'none';
       syncUserAccessUI();
@@ -967,7 +1045,7 @@
     }
 
     function logout() {
-      SESSION = null; CACHE = null; EDIT_ANGGOTA_ID = null;
+      SESSION = null; CACHE = null; LAT_CACHE = null; EDIT_ANGGOTA_ID = null;
       resetUserForm(); tutupModalGantiPin(); tutupSlip(); toggleMobileSidebar(false);
       document.getElementById('pin-input').value = '';
       document.getElementById('login-msg').textContent = '';
@@ -990,6 +1068,7 @@
       if (tabName === 'shu') loadPembagianSHU();
       if (tabName === 'neraca') loadNeraca();
       if (tabName === 'jurnal') loadJurnal();
+      if (tabName === 'laporantahun') loadLaporanAkhirTahun();
       if (tabName === 'users') loadUsers();
       if (tabName === 'audit') loadAuditLog();
     }
@@ -1006,12 +1085,15 @@
         document.getElementById('shu-tahun').value = yr;
         const rkTahun = document.getElementById('rk-tahun');
         if (rkTahun) rkTahun.value = yr;
+        const latTahun = document.getElementById('lat-tahun');
+        if (latTahun) latTahun.value = yr;
       }
       renderDashboard(d);
       populateDropdowns(d);
       renderTables(d);
       if (document.getElementById('tab-bukuanggota').classList.contains('active')) loadBukuAnggota();
       if (document.getElementById('tab-jurnal').classList.contains('active')) loadJurnal();
+      if (document.getElementById('tab-laporantahun').classList.contains('active')) loadLaporanAkhirTahun();
       if (document.getElementById('tab-audit').classList.contains('active')) loadAuditLog();
     }
 
@@ -1476,6 +1558,90 @@
       document.getElementById('bb-meta').textContent = `Akun ${res.kode} • Saldo Akhir: ${fmtRp(res.saldoAkhir)}`;
       const rows = res.rows || [];
       document.getElementById('tbl-buku-besar').innerHTML = rows.length ? rows.map(r => `<tr><td>${r.tanggal}</td><td>${r.ref}</td><td>${r.keterangan}</td><td class="num">${fmtRp(r.debit)}</td><td class="num">${fmtRp(r.kredit)}</td><td class="num">${fmtRp(r.saldo)}</td></tr>`).join('') : '<tr><td colspan="6">Belum ada mutasi pada akun ini.</td></tr>';
+    }
+
+    async function loadLaporanAkhirTahun() {
+      const tahun = s('lat-tahun') || new Date().getFullYear();
+      const msg = document.getElementById('msg-lat');
+      msg.className = 'msg';
+      msg.textContent = 'Memuat Laporan Akhir Tahun ' + tahun + '...';
+
+      const res = await apiCall('getLaporanAkhirTahun', { auth: authPayload(), tahun });
+      if (!res || !res.ok) {
+        msg.className = 'msg err';
+        msg.textContent = res?.message || 'Gagal memuat Laporan Akhir Tahun.';
+        return;
+      }
+
+      LAT_CACHE = res;
+      msg.textContent = '';
+
+      document.getElementById('lat-kop').textContent = res.namaKoperasi || 'Koperasi Simpan Pinjam';
+      document.getElementById('lat-periode').textContent = res.periode || ('1 Januari ' + tahun + ' - 31 Desember ' + tahun);
+
+      const rg = res.ringkasan || {};
+      const totTrx = (rg.jumlahTransaksiSimpanan || 0) + (rg.jumlahTransaksiPinjaman || 0) + (rg.jumlahTransaksiAngsuran || 0) + (rg.jumlahTransaksiKas || 0);
+      document.getElementById('lat-pendapatan').textContent = fmtRp(rg.totalPendapatan);
+      document.getElementById('lat-beban').textContent = fmtRp(rg.totalBeban);
+      document.getElementById('lat-shu').textContent = fmtRp(rg.shuBersih);
+      document.getElementById('lat-jml-trx').textContent = totTrx.toLocaleString('id-ID');
+      document.getElementById('lat-trx-detail').textContent = `Simp: ${rg.jumlahTransaksiSimpanan || 0} | Pinj: ${rg.jumlahTransaksiPinjaman || 0} | Angs: ${rg.jumlahTransaksiAngsuran || 0} | Kas: ${rg.jumlahTransaksiKas || 0}`;
+
+      const n = res.neraca || {};
+      document.getElementById('lat-nrc-aset-awal').textContent = n.colAwal || 'Awal';
+      document.getElementById('lat-nrc-aset-akhir').textContent = n.colAkhir || 'Akhir';
+      document.getElementById('lat-nrc-kew-awal').textContent = n.colAwal || 'Awal';
+      document.getElementById('lat-nrc-kew-akhir').textContent = n.colAkhir || 'Akhir';
+
+      const asetRows = (n.aset || []).map(x => `<tr><td>${x.nama} (${x.kode})</td><td class="nrc-num">${fmtDash(x.awal)}</td><td class="nrc-num">${fmtDash(x.akhir)}</td></tr>`).join('');
+      document.getElementById('lat-tbl-aset').innerHTML = `${asetRows}<tr class="nrc-tot-row"><td>TOTAL ASET</td><td class="nrc-num">${fmtDash(n.totalAsetAwal)}</td><td class="nrc-num">${fmtDash(n.totalAset)}</td></tr>`;
+
+      const kewRows = (n.kewajiban || []).map(x => `<tr><td>${x.nama} (${x.kode})</td><td class="nrc-num">${fmtDash(x.awal)}</td><td class="nrc-num">${fmtDash(x.akhir)}</td></tr>`).join('');
+      const ekuRows = (n.ekuitas || []).map(x => `<tr><td>${x.nama}</td><td class="nrc-num">${fmtDash(x.awal)}</td><td class="nrc-num">${fmtDash(x.akhir)}</td></tr>`).join('');
+      document.getElementById('lat-tbl-kew').innerHTML = `${kewRows}${ekuRows}<tr class="nrc-tot-row"><td>TOTAL KEWAJIBAN &amp; EKUITAS</td><td class="nrc-num">${fmtDash(n.totalKewEkuitasAwal)}</td><td class="nrc-num">${fmtDash(n.totalKewEkuitas)}</td></tr>`;
+
+      renderLatBukuBesar();
+
+      document.getElementById('lat-tbl-shu-alokasi').innerHTML = (res.alokasiSHU || []).map(r =>
+        `<tr><td>${r.komponen}</td><td class="num">${r.persen}%</td><td>${r.status}</td><td class="num">${fmtRp(r.nominal)}</td></tr>`
+      ).join('') || '<tr><td colspan="4">Belum ada data konfigurasi SHU.</td></tr>';
+
+      const pShu = (res.pembagianSHU || []).slice().sort((a, b) => (Number(a.No) || 0) - (Number(b.No) || 0));
+      document.getElementById('lat-tbl-shu-anggota').innerHTML = pShu.map((r, i) =>
+        `<tr><td>${i + 1}</td><td>${r.ID_Anggota}</td><td>${r.Nama_Anggota}</td><td class="num">${fmtNum(r.Total_Simpanan)}</td><td class="num">${fmtNum(r.Total_Angsuran)}</td><td class="num">${fmtNum(r.SHU_Jasa_Modal)}</td><td class="num">${fmtNum(r.SHU_Jasa_Pinjaman)}</td><td class="num">${fmtNum(r.Total_SHU)}</td><td class="num">${fmtNum(r.Sisa_SHU)}</td></tr>`
+      ).join('') || `<tr><td colspan="9">Belum ada data Pembagian_SHU untuk tahun ${tahun}.</td></tr>`;
+    }
+
+    function renderLatBukuBesar() {
+      if (!LAT_CACHE || !LAT_CACHE.bukuBesar) return;
+      const kode = s('lat-bb-akun') || '1101';
+      const data = LAT_CACHE.bukuBesar[kode] || { rows: [], saldoAkhir: 0 };
+      document.getElementById('lat-bb-meta').textContent = `Akun ${kode} • Saldo Akhir Tahun: ${fmtRp(data.saldoAkhir)}`;
+      document.getElementById('lat-tbl-bb').innerHTML = (data.rows || []).length
+        ? data.rows.map(r => `<tr><td>${r.tanggal}</td><td>${r.ref}</td><td>${r.keterangan}</td><td class="num">${fmtRp(r.debit)}</td><td class="num">${fmtRp(r.kredit)}</td><td class="num">${fmtRp(r.saldo)}</td></tr>`).join('')
+        : '<tr><td colspan="6">Belum ada mutasi pada akun ini untuk tahun terpilih.</td></tr>';
+    }
+
+    function exportLaporanAkhirTahunCSV() {
+      if (!LAT_CACHE) return;
+      const yr = LAT_CACHE.tahun || '2026';
+      const rows = [
+        ['Ringkasan', 'Total Pendapatan', LAT_CACHE.ringkasan?.totalPendapatan || 0],
+        ['Ringkasan', 'Total Pengeluaran', LAT_CACHE.ringkasan?.totalBeban || 0],
+        ['Ringkasan', 'SHU Bersih', LAT_CACHE.ringkasan?.shuBersih || 0]
+      ];
+      (LAT_CACHE.alokasiSHU || []).forEach(a => rows.push(['Alokasi SHU', `${a.komponen} (${a.persen}%)`, a.nominal]));
+      (LAT_CACHE.pembagianSHU || []).forEach(p => rows.push(['SHU Anggota', `${p.ID_Anggota} - ${p.Nama_Anggota}`, p.Total_SHU]));
+      unduhCSV(`laporan_akhir_tahun_${yr}.csv`, ['Bagian', 'Uraian', 'Nominal'], rows);
+    }
+
+    async function jalankanBackupSekarang() {
+      const msg = document.getElementById('msg-lat');
+      msg.className = 'msg';
+      msg.textContent = 'Membuat backup Spreadsheet ke Google Drive...';
+      const res = await apiCall('backupSpreadsheetSekarang', { auth: authPayload() });
+      msg.className = 'msg ' + (res && res.ok ? 'ok' : 'err');
+      msg.textContent = res && res.ok ? ('Backup berhasil: ' + res.nama) : (res?.message || 'Gagal melakukan backup.');
     }
 
     async function loadJurnal() {
