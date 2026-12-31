@@ -150,7 +150,7 @@
     .ba-table tbody tr.ba-empty-row td { height: 26px; color: #475569; }
     .ba-table tbody tr.ba-empty-row td:first-child { text-align: left; }
 
-    /* Neraca */
+    /* Neraca & Tanda Tangan */
     .nrc-status-tbl { border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
     .nrc-status-tbl th, .nrc-status-tbl td { border: 1px solid #cbd5e1; padding: 5px 10px; text-align: center; }
     .nrc-status-tbl th { background: #f8fafc; font-weight: 600; color: #334155; }
@@ -168,7 +168,11 @@
     .nrc-sec-row td { background: #f8fafc; font-weight: 700; color: #334155; }
     .nrc-tot-row td { background: #e2e8f0; font-weight: 700; color: #0f172a; }
     .nrc-num { text-align: right; width: 82px; }
-    .nrc-sign { text-align: center; color: #475569; font-size: 12px; margin: 16px 0 4px; }
+    .nrc-sign-kop { text-align: center; color: #475569; font-size: 12px; margin: 16px 0 4px; }
+    .nrc-sign-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: center; color: #334155; font-size: 12px; margin: 10px 0 6px; }
+    .nrc-sign-role { font-weight: 700; margin-top: 3px; color: #0f172a; }
+    .nrc-sign-space { height: 52px; }
+    .nrc-sign-line { border-top: 1px solid #334155; display: inline-block; min-width: 150px; padding-top: 4px; }
     .bb-meta { font-size: 12px; color: #0f766e; font-weight: 600; margin-bottom: 8px; }
 
     html, body { max-width: 100%; overflow-x: hidden; }
@@ -190,6 +194,9 @@
       .chart-box { grid-template-columns: repeat(12, minmax(28px, 1fr)); }
       .nrc-tbl th, .nrc-tbl td { white-space: normal; padding: 6px 8px; }
       .nrc-num { width: auto; }
+    }
+    @media (max-width: 700px) {
+      .nrc-sign-grid { grid-template-columns: 1fr; gap: 20px; }
     }
     @media print {
       body:not(.print-slip) header,
@@ -676,7 +683,27 @@
                   </table>
                 </div>
               </div>
-              <div class="nrc-sign" id="nrc-ttd">Pengurus Koperasi Simpan Pinjam</div>
+              <div class="nrc-sign-kop" id="nrc-ttd-kop">Pengurus Koperasi Simpan Pinjam</div>
+              <div class="nrc-sign-grid" id="nrc-ttd">
+                <div>
+                  <div>Mengetahui,</div>
+                  <div class="nrc-sign-role">Ketua</div>
+                  <div class="nrc-sign-space"></div>
+                  <div class="nrc-sign-line">( ___________________ )</div>
+                </div>
+                <div>
+                  <div>Disusun oleh,</div>
+                  <div class="nrc-sign-role">Bendahara</div>
+                  <div class="nrc-sign-space"></div>
+                  <div class="nrc-sign-line">( ___________________ )</div>
+                </div>
+                <div>
+                  <div>Diperiksa oleh,</div>
+                  <div class="nrc-sign-role">Pengawas / Sekretaris</div>
+                  <div class="nrc-sign-space"></div>
+                  <div class="nrc-sign-line">( ___________________ )</div>
+                </div>
+              </div>
             </div>
 
             <div class="card no-print">
@@ -831,6 +858,29 @@
                   <thead><tr><th>No</th><th>ID Anggota</th><th>Nama Anggota</th><th class="num">Total Simp.</th><th class="num">Total Ang.</th><th class="num">Jasa Modal</th><th class="num">Jasa Pinjaman</th><th class="num">Total SHU</th><th class="num">Sisa SHU</th></tr></thead>
                   <tbody id="lat-tbl-shu-anggota"><tr><td colspan="9">Belum ada data Pembagian_SHU untuk tahun ini.</td></tr></tbody>
                 </table>
+              </div>
+            </div>
+
+            <div class="card neraca-print-sheet">
+              <div class="nrc-sign-grid">
+                <div>
+                  <div>Mengetahui,</div>
+                  <div class="nrc-sign-role">Ketua</div>
+                  <div class="nrc-sign-space"></div>
+                  <div class="nrc-sign-line">( ___________________ )</div>
+                </div>
+                <div>
+                  <div>Disusun oleh,</div>
+                  <div class="nrc-sign-role">Bendahara</div>
+                  <div class="nrc-sign-space"></div>
+                  <div class="nrc-sign-line">( ___________________ )</div>
+                </div>
+                <div>
+                  <div>Diperiksa oleh,</div>
+                  <div class="nrc-sign-role">Pengawas / Sekretaris</div>
+                  <div class="nrc-sign-space"></div>
+                  <div class="nrc-sign-line">( ___________________ )</div>
+                </div>
               </div>
             </div>
           </section>
@@ -1552,7 +1602,7 @@
       document.getElementById('nrc-st-akhir').className = okAkhir ? 'nrc-ok' : 'nrc-bad'; document.getElementById('nrc-st-akhir').textContent = okAkhir ? 'Seimbang' : 'Selisih';
       document.getElementById('nrc-kop').textContent = res.namaKoperasi || 'Koperasi Simpan Pinjam';
       document.getElementById('nrc-periode').textContent = res.periode || ('1 Januari ' + yr + ' - 31 Desember ' + yr);
-      document.getElementById('nrc-ttd').textContent = 'Pengurus ' + (res.namaKoperasi || 'Koperasi Simpan Pinjam');
+      document.getElementById('nrc-ttd-kop').textContent = 'Pengurus ' + (res.namaKoperasi || 'Koperasi Simpan Pinjam');
       const asetRows = (res.aset || []).map(x => `<tr><td>${x.nama} (${x.kode})</td><td class="nrc-num">${fmtDash(x.awal)}</td><td class="nrc-num">${fmtDash(x.akhir)}</td></tr>`).join('');
       document.getElementById('tbl-neraca-aset').innerHTML = `<tr class="nrc-sec-row"><td colspan="3">Aset Lancar</td></tr>${asetRows}<tr class="nrc-tot-row"><td>TOTAL ASET</td><td class="nrc-num">${fmtDash(res.totalAsetAwal)}</td><td class="nrc-num">${fmtDash(res.totalAset)}</td></tr>`;
       const kewRows = (res.kewajiban || []).map(x => `<tr><td>${x.nama} (${x.kode})</td><td class="nrc-num">${fmtDash(x.awal)}</td><td class="nrc-num">${fmtDash(x.akhir)}</td></tr>`).join('');
