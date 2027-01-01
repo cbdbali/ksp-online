@@ -689,19 +689,19 @@
                   <div>Mengetahui,</div>
                   <div class="nrc-sign-role">Ketua</div>
                   <div class="nrc-sign-space"></div>
-                  <div class="nrc-sign-line">( ___________________ )</div>
+                  <div class="nrc-sign-line" id="nrc-ttd-ketua">( ___________________ )</div>
                 </div>
                 <div>
                   <div>Disusun oleh,</div>
                   <div class="nrc-sign-role">Bendahara</div>
                   <div class="nrc-sign-space"></div>
-                  <div class="nrc-sign-line">( ___________________ )</div>
+                  <div class="nrc-sign-line" id="nrc-ttd-bendahara">( ___________________ )</div>
                 </div>
                 <div>
                   <div>Diperiksa oleh,</div>
                   <div class="nrc-sign-role">Pengawas / Sekretaris</div>
                   <div class="nrc-sign-space"></div>
-                  <div class="nrc-sign-line">( ___________________ )</div>
+                  <div class="nrc-sign-line" id="nrc-ttd-pengawas">( ___________________ )</div>
                 </div>
               </div>
             </div>
@@ -862,24 +862,24 @@
             </div>
 
             <div class="card neraca-print-sheet">
-              <div class="nrc-sign-grid">
+              <div class="nrc-sign-grid" id="lat-ttd">
                 <div>
                   <div>Mengetahui,</div>
                   <div class="nrc-sign-role">Ketua</div>
                   <div class="nrc-sign-space"></div>
-                  <div class="nrc-sign-line">( ___________________ )</div>
+                  <div class="nrc-sign-line" id="lat-ttd-ketua">( ___________________ )</div>
                 </div>
                 <div>
                   <div>Disusun oleh,</div>
                   <div class="nrc-sign-role">Bendahara</div>
                   <div class="nrc-sign-space"></div>
-                  <div class="nrc-sign-line">( ___________________ )</div>
+                  <div class="nrc-sign-line" id="lat-ttd-bendahara">( ___________________ )</div>
                 </div>
                 <div>
                   <div>Diperiksa oleh,</div>
                   <div class="nrc-sign-role">Pengawas / Sekretaris</div>
                   <div class="nrc-sign-space"></div>
-                  <div class="nrc-sign-line">( ___________________ )</div>
+                  <div class="nrc-sign-line" id="lat-ttd-pengawas">( ___________________ )</div>
                 </div>
               </div>
             </div>
@@ -1588,6 +1588,19 @@
       msg.className = 'msg ' + (res.ok ? 'ok' : 'err'); msg.textContent = res?.message || 'Gagal memproses.'; if (res.ok) loadPembagianSHU();
     }
 
+    function renderTtdPengurus(prefix, pengurus) {
+      const p = pengurus || {};
+      const set = (jabatan, val) => {
+        const el = document.getElementById(`${prefix}-ttd-${jabatan}`);
+        if (!el) return;
+        const nama = String(val || '').trim();
+        el.textContent = nama ? `( ${nama} )` : '( ___________________ )';
+      };
+      set('ketua', p.ketua);
+      set('bendahara', p.bendahara);
+      set('pengawas', p.pengawas);
+    }
+
     async function loadNeraca() {
       const st = document.getElementById('neraca-status'); st.className = 'msg'; st.textContent = 'Memuat neraca...';
       const yr = String(CACHE?.tahunBuku || '2026').match(/\d{4}/)?.[0] || '2026';
@@ -1608,6 +1621,7 @@
       const kewRows = (res.kewajiban || []).map(x => `<tr><td>${x.nama} (${x.kode})</td><td class="nrc-num">${fmtDash(x.awal)}</td><td class="nrc-num">${fmtDash(x.akhir)}</td></tr>`).join('');
       const ekuRows = (res.ekuitas || []).map(x => `<tr><td>${x.nama}</td><td class="nrc-num">${fmtDash(x.awal)}</td><td class="nrc-num">${fmtDash(x.akhir)}</td></tr>`).join('');
       document.getElementById('tbl-neraca-kew').innerHTML = `<tr class="nrc-sec-row"><td colspan="3">Kewajiban Lancar</td></tr>${kewRows}<tr class="nrc-tot-row"><td>Total Kewajiban</td><td class="nrc-num">${fmtDash(res.totalKewajibanAwal)}</td><td class="nrc-num">${fmtDash(res.totalKewajiban)}</td></tr><tr class="nrc-sec-row"><td colspan="3">Ekuitas / Modal</td></tr>${ekuRows}<tr class="nrc-tot-row"><td>Total Ekuitas</td><td class="nrc-num">${fmtDash(res.totalEkuitasAwal)}</td><td class="nrc-num">${fmtDash(res.totalEkuitas)}</td></tr><tr class="nrc-tot-row"><td>TOTAL KEWAJIBAN DAN EKUITAS</td><td class="nrc-num">${fmtDash(res.totalKewEkuitasAwal)}</td><td class="nrc-num">${fmtDash(res.totalKewEkuitas)}</td></tr>`;
+      renderTtdPengurus('nrc', res.pengurus);
       loadBukuBesar();
     }
 
@@ -1670,6 +1684,8 @@
       document.getElementById('lat-tbl-shu-anggota').innerHTML = pShu.map((r, i) =>
         `<tr><td>${i + 1}</td><td>${r.ID_Anggota}</td><td>${r.Nama_Anggota}</td><td class="num">${fmtNum(r.Total_Simpanan)}</td><td class="num">${fmtNum(r.Total_Angsuran)}</td><td class="num">${fmtNum(r.SHU_Jasa_Modal)}</td><td class="num">${fmtNum(r.SHU_Jasa_Pinjaman)}</td><td class="num">${fmtNum(r.Total_SHU)}</td><td class="num">${fmtNum(r.Sisa_SHU)}</td></tr>`
       ).join('') || `<tr><td colspan="9">Belum ada data Pembagian_SHU untuk tahun ${tahun}.</td></tr>`;
+
+      renderTtdPengurus('lat', res.pengurus);
     }
 
     function renderLatBukuBesar() {
