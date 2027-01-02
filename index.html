@@ -637,7 +637,25 @@
             <div class="card neraca-print-sheet">
               <div class="card-head">
                 <h3>Laporan Neraca</h3>
-                <button class="secondary btn-sm no-print" type="button" onclick="window.print()">Print Neraca</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" class="no-print">
+                  <input id="nrc-tahun" type="number" min="2020" max="2099" value="2026" style="width:100px;" onchange="loadNeraca()" />
+                  <select id="nrc-bulan" style="width:auto;" onchange="loadNeraca()">
+                    <option value="ALL">Keseluruhan (Jan - Des)</option>
+                    <option value="01">Januari</option>
+                    <option value="02">Februari</option>
+                    <option value="03">Maret</option>
+                    <option value="04">April</option>
+                    <option value="05">Mei</option>
+                    <option value="06">Juni</option>
+                    <option value="07">Juli</option>
+                    <option value="08">Agustus</option>
+                    <option value="09">September</option>
+                    <option value="10">Oktober</option>
+                    <option value="11">November</option>
+                    <option value="12">Desember</option>
+                  </select>
+                  <button class="secondary btn-sm" type="button" onclick="window.print()">Print Neraca</button>
+                </div>
               </div>
               <table class="nrc-status-tbl">
                 <tr>
@@ -1143,6 +1161,8 @@
         const yr = String(d.tahunBuku).match(/(\d{4})/)?.[1] || '2026';
         document.getElementById('ba-tahun').value = yr;
         document.getElementById('shu-tahun').value = yr;
+        const nrcTahun = document.getElementById('nrc-tahun');
+        if (nrcTahun) nrcTahun.value = yr;
         const rkTahun = document.getElementById('rk-tahun');
         if (rkTahun) rkTahun.value = yr;
         const latTahun = document.getElementById('lat-tahun');
@@ -1151,6 +1171,7 @@
       renderDashboard(d);
       populateDropdowns(d);
       renderTables(d);
+      if (document.getElementById('tab-neraca').classList.contains('active')) loadNeraca();
       if (document.getElementById('tab-bukuanggota').classList.contains('active')) loadBukuAnggota();
       if (document.getElementById('tab-jurnal').classList.contains('active')) loadJurnal();
       if (document.getElementById('tab-laporantahun').classList.contains('active')) loadLaporanAkhirTahun();
@@ -1603,8 +1624,9 @@
 
     async function loadNeraca() {
       const st = document.getElementById('neraca-status'); st.className = 'msg'; st.textContent = 'Memuat neraca...';
-      const yr = String(CACHE?.tahunBuku || '2026').match(/\d{4}/)?.[0] || '2026';
-      const res = await apiCall('getNeracaData', { auth: authPayload(), tahun: yr });
+      const yr = String(document.getElementById('nrc-tahun')?.value || CACHE?.tahunBuku || '2026').match(/\d{4}/)?.[0] || '2026';
+      const bln = document.getElementById('nrc-bulan')?.value || 'ALL';
+      const res = await apiCall('getNeracaData', { auth: authPayload(), tahun: yr, bulan: bln });
       if (!res || !res.ok) { st.className = 'msg err'; st.textContent = res?.message || 'Gagal memuat neraca.'; return; }
       st.textContent = '';
       const cAwal = res.colAwal || ('1 Jan ' + yr.slice(-2)), cAkhir = res.colAkhir || ('31 Des ' + yr.slice(-2));
