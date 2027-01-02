@@ -339,7 +339,7 @@
             <div id="dash-spreadsheet-view"></div>
             <div class="grid-kpi">
               <div class="card"><div class="kpi-label">Kas Tunai (1101)</div><div id="kb-1101-val" class="kpi-val">Rp 0</div><div id="kb-1101-nama" class="kpi-sub">Kas Tunai</div></div>
-              <div class="card"><div class="kpi-label">Rekening Bank 1 (1102)</div><div id="kb-1102-val" class="kpi-val">Rp 0</div><div id="kb-1102-nama" class="kpi-sub">Bank 1</div></div>
+              <div class="card"><div class="kpi-label">Rekening Bank 1 (1102)</div><div id="kb-1102-val" class="kpi-val">Rp 0</div><div id="kb-1102-nama" class="kpi-sub">Bank BCA</div></div>
               <div class="card"><div class="kpi-label">Rekening Bank 2 (1103)</div><div id="kb-1103-val" class="kpi-val">Rp 0</div><div id="kb-1103-nama" class="kpi-sub">Bank 2</div></div>
             </div>
             <div class="card" id="card-shu">
@@ -544,7 +544,7 @@
                   <select id="filter-mutasi" style="width:auto;" onchange="renderKasBankTable()">
                     <option value="ALL">Semua Akun (1101 / 1102 / 1103)</option>
                     <option value="1101">Kas Tunai (1101)</option>
-                    <option value="1102">Bank 1 (1102)</option>
+                    <option value="1102">Bank BCA (1102)</option>
                     <option value="1103">Bank 2 (1103)</option>
                   </select>
                   <button class="secondary btn-sm" type="button" onclick="exportMutasiCSV()">Export CSV</button>
@@ -712,7 +712,7 @@
                 <div style="min-width:240px;">
                   <select id="bb-akun" onchange="loadBukuBesar()">
                     <option value="1101">1101 - Kas Tunai</option>
-                    <option value="1102">1102 - Bank / Rekening Koperasi</option>
+                    <option value="1102">1102 - Bank BCA</option>
                     <option value="1103">1103 - Bank 2 / Rekening Koperasi 2</option>
                   </select>
                 </div>
@@ -818,7 +818,7 @@
                 <select id="lat-bb-akun" class="no-print" style="width:auto;" onchange="renderLatBukuBesar()">
                   <option value="ALL">Semua Akun (1101 / 1102 / 1103)</option>
                   <option value="1101">1101 - Kas Tunai</option>
-                  <option value="1102">1102 - Bank 1</option>
+                  <option value="1102">1102 - Bank BCA</option>
                   <option value="1103">1103 - Bank 2</option>
                 </select>
               </div>
@@ -1162,7 +1162,7 @@
       document.getElementById('kop-sub').textContent = `Tahun Buku ${d.tahunBuku} • Anggota: ${d.jumlahAnggota} (Aktif: ${d.aktifCount})`;
       const kb = d.rincianKasBank || {};
       const k1 = kb.kasTunai || { kode: '1101', nama: 'Kas Tunai', saldo: 0 };
-      const k2 = kb.bank1 || { kode: '1102', nama: 'Bank / Rekening Koperasi', saldo: 0 };
+      const k2 = kb.bank1 || { kode: '1102', nama: 'Bank BCA', saldo: 0 };
       const k3 = kb.bank2 || { kode: '1103', nama: 'Bank 2 / Rekening Koperasi 2', saldo: 0 };
       document.getElementById('kb-1101-val').textContent = fmtRp(k1.saldo);
       document.getElementById('kb-1101-nama').textContent = `${k1.nama} (${k1.kode})`;
@@ -1270,7 +1270,7 @@
       const angPinj = document.getElementById('ang-pinj');
       if (angPinj) angPinj.innerHTML = `<option value="">-- Pilih Kontrak --</option>` + pinjOpts;
       const kb = d.rincianKasBank || {};
-      const cashItems = [kb.kasTunai || { kode: '1101', nama: 'Kas Tunai' }, kb.bank1 || { kode: '1102', nama: 'Bank / Rekening Koperasi' }, kb.bank2 || { kode: '1103', nama: 'Bank 2 / Rekening Koperasi 2' }];
+      const cashItems = [kb.kasTunai || { kode: '1101', nama: 'Kas Tunai' }, kb.bank1 || { kode: '1102', nama: 'Bank BCA' }, kb.bank2 || { kode: '1103', nama: 'Bank 2 / Rekening Koperasi 2' }];
       const cashOpts = cashItems.map(c => `<option value="${c.nama} (${c.kode})">${c.nama} (${c.kode})</option>`).join('');
       ['s-akun', 'p-akun', 'ang-akun', 'k-akun', 'trf-dari', 'trf-ke'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = cashOpts; });
       const trfKe = document.getElementById('trf-ke');
@@ -1691,7 +1691,7 @@
     function renderLatBukuBesar() {
       if (!LAT_CACHE || !LAT_CACHE.bukuBesar) return;
       const kode = s('lat-bb-akun') || 'ALL';
-      const labelAkun = { '1101': '1101 - Kas Tunai', '1102': '1102 - Bank 1', '1103': '1103 - Bank 2' };
+      const labelAkun = { '1101': '1101 - Kas Tunai', '1102': '1102 - Bank BCA', '1103': '1103 - Bank 2' };
       const tbody = document.getElementById('lat-tbl-bb');
 
       if (kode === 'ALL') {
