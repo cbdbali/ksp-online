@@ -129,6 +129,15 @@
     .slip-row { display: flex; justify-content: space-between; gap: 8px; }
     .slip-tot { border-top: 1px dashed #334155; margin-top: 8px; padding-top: 6px; font-weight: 700; }
 
+    /* Monitoring Peminjam */
+    .mp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .mp-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fff; }
+    .mp-box.jt { border-color: #fde68a; background: #fffbeb; }
+    .mp-box.macet { border-color: #fecaca; background: #fef2f2; }
+    .mp-badge-lancar { color: #059669; font-weight: 700; }
+    .mp-badge-jt { color: #d97706; font-weight: 700; }
+    .mp-badge-macet { color: #dc2626; font-weight: 700; }
+
     /* Buku Anggota */
     .ba-top-bar { display: inline-flex; flex-wrap: wrap; border: 1px solid #334155; font-size: 12px; margin-bottom: 16px; }
     .ba-dark { background: #334155; color: #fff; padding: 5px 12px; font-weight: 700; }
@@ -210,7 +219,7 @@
       body:not(.print-slip) .card,
       body:not(.print-slip) .buku-print-sheet,
       body:not(.print-slip) .neraca-print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
-      body:not(.print-slip) section.tab-panel:not(#tab-bukuanggota):not(#tab-neraca):not(#tab-laporantahun) { display: none !important; }
+      body:not(.print-slip) section.tab-panel:not(#tab-bukuanggota):not(#tab-neraca):not(#tab-laporantahun):not(#tab-monitoring-peminjam) { display: none !important; }
       body.print-slip header,
       body.print-slip .sidebar,
       body.print-slip .side-backdrop,
@@ -306,6 +315,10 @@
           </div>
         </div>
 
+        <button type="button" class="side-btn" data-tab="monitoring-peminjam" onclick="switchTab('monitoring-peminjam', this)">
+          <span>⏱️ Monitoring Peminjam</span>
+        </button>
+
         <button type="button" class="side-btn" data-tab="kasbank" onclick="switchTab('kasbank', this)">
           <span>🏦 Kas &amp; Bank</span>
         </button>
@@ -348,6 +361,63 @@
                 <table>
                   <thead><tr><th>Komponen</th><th class="num">Persentase</th><th>Status</th><th class="num">Nominal</th></tr></thead>
                   <tbody id="tbl-shu"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="tab-monitoring-peminjam" class="tab-panel">
+            <div class="card">
+              <div class="card-head">
+                <h3>Monitoring Peminjam (Jatuh Tempo &amp; Kredit Macet)</h3>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" class="no-print">
+                  <select id="mp-filter-status" style="width:auto;" onchange="loadMonitoringPeminjam()">
+                    <option value="ALL">Semua Peminjam Aktif</option>
+                    <option value="JATUH_TEMPO">Hanya Jatuh Tempo (1–30 hari)</option>
+                    <option value="MACET">Hanya Kredit Macet (&gt;30 hari)</option>
+                    <option value="LANCAR">Hanya Lancar</option>
+                  </select>
+                  <button class="secondary btn-sm" type="button" onclick="loadMonitoringPeminjam()">Muat Ulang</button>
+                  <button class="btn-sm" type="button" onclick="printMonitoringPeminjam()">Print Laporan</button>
+                </div>
+              </div>
+
+              <div class="mp-grid">
+                <div class="mp-box">
+                  <div class="kpi-label">Lancar</div>
+                  <div id="mp-sum-lancar" class="kpi-val mp-badge-lancar">0</div>
+                </div>
+                <div class="mp-box jt">
+                  <div class="kpi-label">Jatuh Tempo (1–30 hr)</div>
+                  <div id="mp-sum-jt" class="kpi-val mp-badge-jt">0</div>
+                  <div id="mp-nom-jt" class="kpi-sub">Rp 0</div>
+                </div>
+                <div class="mp-box macet">
+                  <div class="kpi-label">Kredit Macet (&gt;30 hr)</div>
+                  <div id="mp-sum-macet" class="kpi-val mp-badge-macet">0</div>
+                  <div id="mp-nom-macet" class="kpi-sub">Rp 0</div>
+                </div>
+              </div>
+
+              <div id="mp-msg" class="msg"></div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID Pinjaman</th>
+                      <th>Nama Anggota</th>
+                      <th>No. HP</th>
+                      <th>Jatuh Tempo</th>
+                      <th>Telat</th>
+                      <th class="num">Cicilan/Bln</th>
+                      <th class="num">Sisa Tagihan</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mp-tbody">
+                    <tr><td colspan="8">Buka tab ini atau klik Muat Ulang untuk menampilkan data.</td></tr>
+                  </tbody>
                 </table>
               </div>
             </div>
@@ -1182,6 +1252,7 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.getElementById('tab-' + tabName).classList.add('active');
       if (window.innerWidth <= 960) toggleMobileSidebar(false);
+      if (tabName === 'monitoring-peminjam') loadMonitoringPeminjam();
       if (tabName === 'bukuanggota') loadBukuAnggota();
       if (tabName === 'shu') loadPembagianSHU();
       if (tabName === 'neraca') loadNeraca();
@@ -1189,6 +1260,87 @@
       if (tabName === 'laporantahun') loadLaporanAkhirTahun();
       if (tabName === 'users') loadUsers();
       if (tabName === 'audit') loadAuditLog();
+    }
+
+    async function loadMonitoringPeminjam() {
+      if (!SESSION) return;
+      const filterStatus = document.getElementById('mp-filter-status')?.value || 'ALL';
+      const msgEl = document.getElementById('mp-msg');
+      const tbody = document.getElementById('mp-tbody');
+      msgEl.className = 'msg';
+      msgEl.textContent = 'Memuat data monitoring peminjam...';
+
+      const res = await apiCall('getMonitoringPeminjam', { auth: authPayload(), filterStatus });
+      if (!res || !res.ok) {
+        msgEl.className = 'msg err';
+        msgEl.textContent = res?.message || 'Gagal memuat data peminjam.';
+        tbody.innerHTML = '<tr><td colspan="8">Tidak ada data.</td></tr>';
+        return;
+      }
+
+      msgEl.textContent = '';
+      const r = res.ringkasan || {};
+      document.getElementById('mp-sum-lancar').textContent = r.lancar || 0;
+      document.getElementById('mp-sum-jt').textContent = r.jatuhTempo || 0;
+      document.getElementById('mp-nom-jt').textContent = fmtRp(r.nominalJatuhTempo);
+      document.getElementById('mp-sum-macet').textContent = r.macet || 0;
+      document.getElementById('mp-nom-macet').textContent = fmtRp(r.nominalMacet);
+
+      const rows = res.rows || [];
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="8">Tidak ada peminjam aktif pada filter ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(x => {
+        const cls = x.statusKolek === 'MACET' ? 'mp-badge-macet' : (x.statusKolek === 'JATUH_TEMPO' ? 'mp-badge-jt' : 'mp-badge-lancar');
+        const lbl = x.statusKolek === 'MACET' ? 'Kredit Macet' : (x.statusKolek === 'JATUH_TEMPO' ? 'Jatuh Tempo' : 'Lancar');
+        return `<tr>
+          <td>${x.idPinjaman}</td>
+          <td>${x.nama}</td>
+          <td>${x.noHp || '-'}</td>
+          <td>${x.tglJatuhTempo || '-'}</td>
+          <td>${x.telatHari > 0 ? x.telatHari + ' hr' : '-'}</td>
+          <td class="num">${fmtRp(x.cicilan)}</td>
+          <td class="num">${fmtRp(x.sisaTagihan)}</td>
+          <td class="${cls}">${lbl}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function printMonitoringPeminjam() {
+      const sel = document.getElementById('mp-filter-status');
+      const labelFilter = sel ? sel.options[sel.selectedIndex].text : 'Semua';
+      const tbodyHtml = document.getElementById('mp-tbody').innerHTML;
+      const lancar = document.getElementById('mp-sum-lancar').textContent;
+      const jt = document.getElementById('mp-sum-jt').textContent;
+      const nomJt = document.getElementById('mp-nom-jt').textContent;
+      const macet = document.getElementById('mp-sum-macet').textContent;
+      const nomMacet = document.getElementById('mp-nom-macet').textContent;
+      const kop = CACHE?.namaKoperasi || 'Koperasi Simpan Pinjam';
+      const tglCetak = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+
+      const w = window.open('', '_blank', 'width=920,height=680');
+      if (!w) { window.print(); return; }
+      w.document.write(
+        '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Laporan Monitoring Peminjam</title>' +
+        '<style>body{font-family:Arial,sans-serif;font-size:12px;color:#111;margin:20px;}' +
+        'h2{margin:0 0 2px;} .sub{color:#555;margin-bottom:12px;}' +
+        '.sum{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;}' +
+        '.box{border:1px solid #cbd5e1;padding:8px 12px;border-radius:6px;}' +
+        'table{width:100%;border-collapse:collapse;} th,td{border:1px solid #334155;padding:6px 8px;}' +
+        'th{background:#f1f5f9;text-align:left;} .num{text-align:right;}</style></head><body>' +
+        '<h2>' + kop + ' — Laporan Monitoring Peminjam</h2>' +
+        '<div class="sub">Filter: ' + labelFilter + ' &bull; Dicetak: ' + tglCetak + '</div>' +
+        '<div class="sum"><div class="box"><strong>Lancar:</strong> ' + lancar + '</div>' +
+        '<div class="box"><strong>Jatuh Tempo:</strong> ' + jt + ' (' + nomJt + ')</div>' +
+        '<div class="box"><strong>Kredit Macet:</strong> ' + macet + ' (' + nomMacet + ')</div></div>' +
+        '<table><thead><tr><th>ID Pinjaman</th><th>Nama Anggota</th><th>No. HP</th><th>Jatuh Tempo</th>' +
+        '<th>Telat</th><th class="num">Cicilan/Bln</th><th class="num">Sisa Tagihan</th><th>Status</th></tr></thead>' +
+        '<tbody>' + tbodyHtml + '</tbody></table>' +
+        '<script>window.onload=function(){window.print();};<\/script></body></html>'
+      );
+      w.document.close();
     }
 
     async function refreshAll() {
@@ -1211,6 +1363,7 @@
       renderDashboard(d);
       populateDropdowns(d);
       renderTables(d);
+      if (document.getElementById('tab-monitoring-peminjam').classList.contains('active')) loadMonitoringPeminjam();
       if (document.getElementById('tab-neraca').classList.contains('active')) loadNeraca();
       if (document.getElementById('tab-bukuanggota').classList.contains('active')) loadBukuAnggota();
       if (document.getElementById('tab-jurnal').classList.contains('active')) loadJurnal();
