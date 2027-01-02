@@ -441,6 +441,44 @@
               <button class="btn-sm" onclick="submitSimpanan()">Simpan Transaksi</button>
               <div id="msg-simpanan" class="msg"></div>
             </div>
+
+            <div class="card">
+              <h3>Bunga Tabungan (Otomatis dari Bunga_Config)</h3>
+              <div class="form-grid">
+                <div><label>Periode (YYYY-MM)</label><input id="bng-periode" type="month" /></div>
+                <div>
+                  <label>Jenis Simpanan</label>
+                  <select id="bng-jenis">
+                    <option value="Sukarela">Sukarela</option>
+                    <option value="Khusus">Khusus</option>
+                  </select>
+                </div>
+                <div><label>Tanggal Posting</label><input id="bng-tgl" type="date" /></div>
+                <div><label>Override % / Bulan (Opsional)</label><input id="bng-persen" type="text" placeholder="Kosong = dari Bunga_Config" /></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="secondary btn-sm" type="button" onclick="previewBungaTabunganUI()">Preview Bunga</button>
+                <button class="btn-sm" type="button" onclick="prosesBungaTabunganUI()">Proses &amp; Posting Bunga</button>
+              </div>
+              <div id="msg-bunga" class="msg"></div>
+              <div class="table-wrap" style="margin-top:10px;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID Anggota</th>
+                      <th>Nama Anggota</th>
+                      <th class="num">Saldo Dasar</th>
+                      <th class="num">%</th>
+                      <th class="num">Nominal Bunga</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbl-preview-bunga">
+                    <tr><td colspan="5">Klik Preview Bunga untuk melihat simulasi.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
             <div class="card">
               <h3>Riwayat Simpanan Terbaru</h3>
               <div class="table-wrap"><table><thead><tr><th>ID</th><th>Tanggal</th><th>Anggota</th><th>Jenis</th><th>Tipe</th><th class="num">Nominal</th><th>Akun</th><th>Slip</th></tr></thead><tbody id="tbl-simpanan"></tbody></table></div>
@@ -1053,10 +1091,12 @@
     }
 
     function setTodayInputs() {
-      ['a-tgl', 's-tgl', 'p-tgl', 'ang-tgl', 'k-tgl', 'trf-tgl'].forEach(id => {
+      ['a-tgl', 's-tgl', 'p-tgl', 'ang-tgl', 'k-tgl', 'trf-tgl', 'bng-tgl'].forEach(id => {
         const el = document.getElementById(id);
         if (el && !el.value) el.value = todayStr();
       });
+      const bngPer = document.getElementById('bng-periode');
+      if (bngPer && !bngPer.value) bngPer.value = todayStr().slice(0, 7);
     }
 
     async function doLogin() {
@@ -1549,6 +1589,50 @@
       const res = await apiCall('tambahSimpanan', { auth: authPayload(), data: { tanggal: s('s-tgl'), idAnggota: s('s-agt'), jenisSimpanan: s('s-jenis'), tipe: s('s-tipe'), nominal: s('s-nominal'), akunKas: s('s-akun'), keterangan: s('s-ket') } });
       const el = document.getElementById('msg-simpanan'); el.className = 'msg ' + (res.ok ? 'ok' : 'err'); el.textContent = res.message; if (res.ok) afterTrx();
     }
+
+    async function previewBungaTabunganUI() {
+      const msg = document.getElementById('msg-bunga');
+      const tbody = document.getElementById('tbl-preview-bunga');
+      const periode = s('bng-periode') || todayStr().slice(0, 7);
+      const jenisSimpanan = s('bng-jenis') || 'Sukarela';
+      const persenOverride = s('bng-persen').trim();
+      msg.className = 'msg'; msg.textContent = 'Menghitung simulasi bunga...';
+      const res = await apiCall('previewBungaTabungan', {
+        auth: authPayload(),
+        data: { periode, jenisSimpanan, persenOverride }
+      });
+      if (!res || !res.ok) {
+        msg.className = 'msg err';
+        msg.textContent = res?.message || 'Gagal membuat preview bunga.';
+        tbody.innerHTML = '<tr><td colspan="5">Tidak ada data preview.</td></tr>';
+        return;
+      }
+      const statusPost = res.sudahPosting ? ' • SUDAH DIPOSTING' : ' • SIAP DIPOSTING';
+      msg.className = 'msg ' + (res.sudahPosting ? 'err' : 'ok');
+      msg.textContent = `Tarif ${res.persen}%/bln • ${res.jumlahAnggota} anggota • Total Bunga: ${fmtRp(res.totalBunga)}${statusPost}`;
+      const items = res.items || [];
+      tbody.innerHTML = items.length
+        ? items.map(r => `<tr><td>${r.idAnggota}</td><td>${r.nama}</td><td class="num">${fmtRp(r.saldo)}</td><td class="num">${r.persen}%</td><td class="num">${fmtRp(r.bunga)}</td></tr>`).join('')
+        : '<tr><td colspan="5">Tidak ada anggota dengan saldo di atas Rp 0.</td></tr>';
+    }
+
+    async function prosesBungaTabunganUI() {
+      const msg = document.getElementById('msg-bunga');
+      const periode = s('bng-periode') || todayStr().slice(0, 7);
+      const jenisSimpanan = s('bng-jenis') || 'Sukarela';
+      const tanggal = s('bng-tgl') || todayStr();
+      const persenOverride = s('bng-persen').trim();
+      if (!confirm(`Posting bunga ${jenisSimpanan} periode ${periode} ke sheet Simpanan?`)) return;
+      msg.className = 'msg'; msg.textContent = 'Memproses posting bunga...';
+      const res = await apiCall('prosesBungaTabungan', {
+        auth: authPayload(),
+        data: { periode, jenisSimpanan, tanggal, persenOverride }
+      });
+      msg.className = 'msg ' + (res?.ok ? 'ok' : 'err');
+      msg.textContent = res?.message || 'Gagal memposting bunga.';
+      if (res?.ok) afterTrx();
+    }
+
     async function submitPinjaman() {
       const res = await apiCall('tambahPinjaman', { auth: authPayload(), data: { tanggal: s('p-tgl'), idAnggota: s('p-agt'), jenis: s('p-jenis'), akunKas: s('p-akun'), pokok: s('p-pokok'), bungaPersen: s('p-bunga'), tenor: s('p-tenor') } });
       const el = document.getElementById('msg-pinjaman'); el.className = 'msg ' + (res.ok ? 'ok' : 'err'); el.textContent = res.message; if (res.ok) afterTrx();
